@@ -9,7 +9,7 @@
 	"component": "./HyprWorkspaceWidget.qml",
 	"settings": "./HyprWorkspaceSettings.qml",
 	"icon": "view_quilt",
-	"requires_dms": ">=1.2.0",
+	"requires_dms": ">=2.0.0",
 	"requires": ["hyprctl", "python3"],
 	"permissions": ["process", "settings_read", "settings_write"]
 }

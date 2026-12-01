@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import qs.Common
 import qs.Widgets
 import qs.Modules.Plugins
+import qs.DCommon.Widgets
 import "LayoutPreviewData.js" as LayoutPreviewData
 
 PluginComponent {
@@ -329,7 +330,7 @@ PluginComponent {
                         anchors.centerIn: parent
                         spacing: Theme.spacingS
 
-                        DankIcon {
+                        DIcon {
                             name: root.currentLayoutIcon
                             size: Theme.iconSize - 2
                             color: Theme.primary
@@ -378,7 +379,7 @@ PluginComponent {
                 }
 
                 // Layout Grid (dynamic 3 or 4 columns based on screen width, bounded flickable)
-                DankFlickable {
+                DFlickable {
                     id: gridFlickable
                     width: parent.width
                     height: Math.min(buttonGrid.implicitHeight + Theme.spacingS * 2, Math.max(260, root.popoutHeight - headerItem.implicitHeight - actionRowBox.implicitHeight - Theme.spacingM * 3))
@@ -464,7 +465,7 @@ PluginComponent {
 
                         readonly property real buttonWidth: Math.floor((width - spacing * 3) / 4)
 
-                        DankButton {
+                        DButton {
                             width: actionRow.buttonWidth
                             buttonHeight: Theme.buttonHeightS
                             radius: Theme.cornerRadius
@@ -476,7 +477,7 @@ PluginComponent {
                             onClicked: root.runQuickAction("toggle_floating")
                         }
 
-                        DankButton {
+                        DButton {
                             width: actionRow.buttonWidth
                             buttonHeight: Theme.buttonHeightS
                             radius: Theme.cornerRadius
@@ -488,7 +489,7 @@ PluginComponent {
                             onClicked: root.runQuickAction("toggle_fullscreen")
                         }
 
-                        DankButton {
+                        DButton {
                             width: actionRow.buttonWidth
                             buttonHeight: Theme.buttonHeightS
                             radius: Theme.cornerRadius
@@ -500,7 +501,7 @@ PluginComponent {
                             onClicked: root.runQuickAction("toggle_group")
                         }
 
-                        DankButton {
+                        DButton {
                             width: actionRow.buttonWidth
                             buttonHeight: Theme.buttonHeightS
                             radius: Theme.cornerRadius

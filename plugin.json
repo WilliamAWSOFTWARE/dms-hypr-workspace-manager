@@ -1,8 +1,8 @@
 {
 	"id": "hyprWorkspaceManager",
 	"name": "Hyprland Layout Manager",
-	"description": "Visual layout switcher, monocle toggle, and window arrangement manager for Hyprland with Lua and classic config support (MangoWM style)",
-	"version": "1.2.1",
+	"description": "Visual layout switcher (per-workspace or global), Scrolling support, monocle toggle, and big-area window rotation/promotion for Hyprland with Lua and classic config support",
+	"version": "1.3.0",
 	"author": "WilliamAWSOFTWARE",
 	"type": "widget",
 	"capabilities": ["dankbar-widget", "window-management", "hyprland", "layouts"],

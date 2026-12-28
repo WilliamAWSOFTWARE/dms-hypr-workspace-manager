@@ -17,6 +17,17 @@ PluginSettings {
     }
 
     SelectionSetting {
+        settingKey: "layoutScope"
+        label: "Layout scope"
+        description: "Per workspace applies layout changes only to the active workspace via workspace_rule (and restores them on hyprctl reload). Global changes general:layout across all workspaces."
+        options: [
+            { value: "workspace", label: "Per workspace (Recommended)" },
+            { value: "global",    label: "Global (all workspaces)" }
+        ]
+        defaultValue: "workspace"
+    }
+
+    SelectionSetting {
         settingKey: "rightClickTarget"
         label: "Right-click toggle target"
         description: "Right-clicking the bar widget switches to this layout, or back to the previous one if it's already active. Choose None to disable."
@@ -194,5 +205,45 @@ PluginSettings {
         maximum: 1000
         unit: "ms"
         leftIcon: "speed"
+    }
+
+    StyledText {
+        width: parent.width
+        text: "Big-Area Automation (Hyprland Lua 0.57+, Opt-in)"
+        font.pixelSize: Theme.fontSizeMedium
+        font.weight: Font.DemiBold
+        color: Theme.surfaceText
+    }
+
+    ToggleSetting {
+        settingKey: "bigAreaSwipe"
+        label: "3-finger swipe rotates big window"
+        description: "In master and dwindle layouts, swiping sideways with 3 fingers rotates windows through the main big area (left = next, right = previous). Re-applied automatically on hyprctl reload."
+        defaultValue: false
+    }
+
+    SliderSetting {
+        settingKey: "bigAreaSwipeStep"
+        label: "Swipe travel per window"
+        description: "Horizontal finger travel required to bring the next window into the big area."
+        defaultValue: 100
+        minimum: 40
+        maximum: 250
+        unit: "px"
+        leftIcon: "swipe"
+    }
+
+    ToggleSetting {
+        settingKey: "bigAreaClickPromote"
+        label: "Click small window to promote to big area"
+        description: "Left-clicking a small tiled window promotes it into the big slot (skips hover ping-pong with follow_mouse = 1 and ignores bar/desktop clicks)."
+        defaultValue: false
+    }
+
+    ToggleSetting {
+        settingKey: "bigAreaAltTab"
+        label: "Alt+Tab rotates big window"
+        description: "Bind Alt+Tab / Alt+Shift+Tab to rotate windows through the big area while in master or dwindle layouts."
+        defaultValue: false
     }
 }

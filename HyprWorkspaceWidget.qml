@@ -32,7 +32,14 @@ PluginComponent {
     readonly property string currentLayoutIcon: currentState && currentState.layoutIcon ? currentState.layoutIcon : (currentLayoutOption ? currentLayoutOption.icon : "account_tree")
     readonly property string currentLayoutLabel: currentState && currentState.layoutLabel ? currentState.layoutLabel : (currentLayoutOption ? currentLayoutOption.label : "Dwindle")
     readonly property var currentLayoutOption: LayoutPreviewData.findOption(currentLayoutRaw)
+    readonly property bool isBigAreaLayout: currentState ? !!currentState.isBigAreaLayout : (currentLayoutRaw !== "scroller" && currentLayoutRaw !== "monocle" && currentLayoutRaw !== "deck")
     readonly property bool busy: queryProcess.running || setProcess.running
+
+    readonly property string layoutScope: String(loadPluginValue("layoutScope", "workspace") || "workspace")
+    readonly property bool bigAreaSwipe: !!loadPluginValue("bigAreaSwipe", false)
+    readonly property bool bigAreaClickPromote: !!loadPluginValue("bigAreaClickPromote", false)
+    readonly property bool bigAreaAltTab: !!loadPluginValue("bigAreaAltTab", false)
+    readonly property int bigAreaSwipeStep: Math.max(40, Number(loadPluginValue("bigAreaSwipeStep", 100)))
 
     property var layoutOptions: root.visibleLayoutOptions()
     readonly property bool isUltrawide: root.parentScreen ? (root.parentScreen.width >= 2400) : false
@@ -41,11 +48,16 @@ PluginComponent {
     readonly property string workspaceName: currentState && currentState.workspaceName ? String(currentState.workspaceName) : "1"
 
     popoutWidth: isUltrawide ? (Theme.spacingM * 38) : (Theme.spacingM * 34)
-    popoutHeight: Math.min(Theme.spacingM * 32, root.parentScreen ? Math.round(root.parentScreen.height * 0.65) : (Theme.spacingM * 32))
+    popoutHeight: Math.min(Theme.spacingM * 36, root.parentScreen ? Math.round(root.parentScreen.height * 0.70) : (Theme.spacingM * 36))
 
     onMonitorNameChanged: {
         root.refreshCurrentLayout();
     }
+
+    onBigAreaSwipeChanged: bigAreaSyncTimer.restart()
+    onBigAreaClickPromoteChanged: bigAreaSyncTimer.restart()
+    onBigAreaAltTabChanged: bigAreaSyncTimer.restart()
+    onBigAreaSwipeStepChanged: bigAreaSyncTimer.restart()
 
     pillRightClickAction: function () {
         root.toggleRightClickLayout();
@@ -53,6 +65,7 @@ PluginComponent {
 
     Component.onCompleted: {
         refreshCurrentLayout();
+        bigAreaSyncTimer.restart();
     }
 
     Connections {
@@ -60,9 +73,15 @@ PluginComponent {
         function onRawEvent(event) {
             if (!event || !event.name) return;
             const evName = event.name;
-            if (evName === "workspace" || evName === "workspacev2" || 
-                evName === "changefloatingmode" || evName === "fullscreen" || 
-                evName === "configreloaded") {
+            if (evName === "configreloaded") {
+                if (root.layoutScope === "workspace") {
+                    restoreProcess.command = ["python3", root.scriptPath, "restore"];
+                    restoreProcess.running = true;
+                }
+                bigAreaSyncTimer.restart();
+                eventDebounceTimer.restart();
+            } else if (evName === "workspace" || evName === "workspacev2" ||
+                evName === "changefloatingmode" || evName === "fullscreen") {
                 eventDebounceTimer.restart();
             }
         }
@@ -79,7 +98,28 @@ PluginComponent {
         }
     }
 
+    Timer {
+        id: bigAreaSyncTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (bigAreaProcess.running) return;
+            // Only apply if any opt-in toggle is enabled, or tear down cleanly
+            bigAreaProcess.command = [
+                "python3", root.scriptPath, "big-area",
+                root.bigAreaSwipe ? "1" : "0",
+                root.bigAreaClickPromote ? "1" : "0",
+                root.bigAreaAltTab ? "1" : "0",
+                String(root.bigAreaSwipeStep)
+            ];
+            bigAreaProcess.running = true;
+        }
+    }
+
     function loadPluginValue(key, defaultValue) {
+        if (root.pluginData && root.pluginData[key] !== undefined) {
+            return root.pluginData[key];
+        }
         if (root.pluginService && root.pluginService.loadPluginData) {
             return root.pluginService.loadPluginData(root.pluginId, key, defaultValue);
         }
@@ -104,7 +144,7 @@ PluginComponent {
         recordLayoutTransition(layoutId);
 
         setBuffer = "";
-        setProcess.command = ["python3", root.scriptPath, "set", layoutId, root.monitorName];
+        setProcess.command = ["python3", root.scriptPath, "set", layoutId, root.monitorName, root.layoutScope];
         setProcess.running = true;
     }
 
@@ -268,6 +308,12 @@ PluginComponent {
         }
     }
 
+    // Backend process to restore per-workspace rules on reload
+    Process { id: restoreProcess }
+
+    // Backend process to sync opt-in Lua big-area binds/gestures
+    Process { id: bigAreaProcess }
+
     // Horizontal Pill on the DankBar
     horizontalBarPill: Component {
         HyprWorkspacePill {
@@ -293,6 +339,7 @@ PluginComponent {
             label: root.currentLayoutLabel
             iconName: root.currentLayoutIcon
             widgetThickness: root.widgetThickness
+            horizontalPadding: root.pillHorizontalPadding
             onScrollRequested: direction => root.handleScroll(direction)
             onMiddleClickRequested: root.toggleMiddleClickLayout()
         }
@@ -348,7 +395,9 @@ PluginComponent {
                             }
 
                             StyledText {
-                                text: `Global Layout: ${root.currentLayoutLabel}${root.monitorName ? " · " + root.monitorName : ""}`
+                                text: root.layoutScope === "workspace"
+                                      ? `Workspace ${root.workspaceName}: ${root.currentLayoutLabel}${root.monitorName ? " · " + root.monitorName : ""}`
+                                      : `Global Layout: ${root.currentLayoutLabel}${root.monitorName ? " · " + root.monitorName : ""}`
                                 color: Theme.surfaceVariantText
                                 font.pixelSize: Theme.fontSizeSmall - 2
                             }
@@ -381,7 +430,7 @@ PluginComponent {
                 DankFlickable {
                     id: gridFlickable
                     width: parent.width
-                    height: Math.min(buttonGrid.implicitHeight + Theme.spacingS * 2, Math.max(260, root.popoutHeight - headerItem.implicitHeight - actionRowBox.implicitHeight - Theme.spacingM * 3))
+                    height: Math.min(buttonGrid.implicitHeight + Theme.spacingS * 2, Math.max(250, root.popoutHeight - headerItem.implicitHeight - actionRowBox.implicitHeight - Theme.spacingM * 3))
                     clip: true
                     contentWidth: width
                     contentHeight: buttonGrid.implicitHeight + Theme.spacingS * 2
@@ -446,70 +495,122 @@ PluginComponent {
                     }
                 }
 
-                // Quick Action Bar
+                // Quick Action Bar (Window state + Big-Area rotation/promotion)
                 Rectangle {
                     id: actionRowBox
                     width: parent.width
-                    implicitHeight: actionRow.implicitHeight + Theme.spacingS * 2
+                    implicitHeight: actionCol.implicitHeight + Theme.spacingS * 2
                     radius: Theme.cornerRadius
                     color: Theme.surfaceContainerHigh
                     border.color: Qt.alpha(Theme.outline, 0.5)
                     border.width: 1
 
-                    Row {
-                        id: actionRow
+                    Column {
+                        id: actionCol
                         width: parent.width - Theme.spacingM * 2
                         anchors.centerIn: parent
                         spacing: Theme.spacingS
 
-                        readonly property real buttonWidth: Math.floor((width - spacing * 3) / 4)
+                        Row {
+                            id: actionRow
+                            width: parent.width
+                            spacing: Theme.spacingS
 
-                        DankButton {
-                            width: actionRow.buttonWidth
-                            buttonHeight: Theme.buttonHeightS
-                            radius: Theme.cornerRadius
-                            iconName: "web_asset"
-                            iconSize: Theme.iconSizeSmall
-                            text: "Float"
-                            backgroundColor: root.currentState && root.currentState.isFloating ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                            textColor: root.currentState && root.currentState.isFloating ? Theme.primary : Theme.surfaceText
-                            onClicked: root.runQuickAction("toggle_floating")
+                            readonly property real buttonWidth: Math.floor((width - spacing * 3) / 4)
+
+                            DankButton {
+                                width: actionRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "web_asset"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Float"
+                                backgroundColor: root.currentState && root.currentState.isFloating ? Theme.primaryContainer : Theme.surfaceContainerHigh
+                                textColor: root.currentState && root.currentState.isFloating ? Theme.primary : Theme.surfaceText
+                                onClicked: root.runQuickAction("toggle_floating")
+                            }
+
+                            DankButton {
+                                width: actionRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "fullscreen"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Fullscreen"
+                                backgroundColor: root.currentState && root.currentState.isFullscreen ? Theme.primaryContainer : Theme.surfaceContainerHigh
+                                textColor: root.currentState && root.currentState.isFullscreen ? Theme.primary : Theme.surfaceText
+                                onClicked: root.runQuickAction("toggle_fullscreen")
+                            }
+
+                            DankButton {
+                                width: actionRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "layers"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Group"
+                                backgroundColor: root.currentState && root.currentState.isGrouped ? Theme.primaryContainer : Theme.surfaceContainerHigh
+                                textColor: root.currentState && root.currentState.isGrouped ? Theme.primary : Theme.surfaceText
+                                onClicked: root.runQuickAction("toggle_group")
+                            }
+
+                            DankButton {
+                                width: actionRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "alt_route"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Split"
+                                backgroundColor: Theme.surfaceContainerHigh
+                                textColor: Theme.surfaceText
+                                onClicked: root.runQuickAction("toggle_split")
+                            }
                         }
 
-                        DankButton {
-                            width: actionRow.buttonWidth
-                            buttonHeight: Theme.buttonHeightS
-                            radius: Theme.cornerRadius
-                            iconName: "fullscreen"
-                            iconSize: Theme.iconSizeSmall
-                            text: "Fullscreen"
-                            backgroundColor: root.currentState && root.currentState.isFullscreen ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                            textColor: root.currentState && root.currentState.isFullscreen ? Theme.primary : Theme.surfaceText
-                            onClicked: root.runQuickAction("toggle_fullscreen")
-                        }
+                        // Big-Area rotation & promote row (master / dwindle)
+                        Row {
+                            id: bigAreaRow
+                            width: parent.width
+                            spacing: Theme.spacingS
+                            visible: root.isBigAreaLayout
 
-                        DankButton {
-                            width: actionRow.buttonWidth
-                            buttonHeight: Theme.buttonHeightS
-                            radius: Theme.cornerRadius
-                            iconName: "layers"
-                            iconSize: Theme.iconSizeSmall
-                            text: "Group"
-                            backgroundColor: root.currentState && root.currentState.isGrouped ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                            textColor: root.currentState && root.currentState.isGrouped ? Theme.primary : Theme.surfaceText
-                            onClicked: root.runQuickAction("toggle_group")
-                        }
+                            readonly property real buttonWidth: Math.floor((width - spacing * 2) / 3)
 
-                        DankButton {
-                            width: actionRow.buttonWidth
-                            buttonHeight: Theme.buttonHeightS
-                            radius: Theme.cornerRadius
-                            iconName: "alt_route"
-                            iconSize: Theme.iconSizeSmall
-                            text: "Split"
-                            backgroundColor: Theme.surfaceContainerHigh
-                            textColor: Theme.surfaceText
-                            onClicked: root.runQuickAction("toggle_split")
+                            DankButton {
+                                width: bigAreaRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "arrow_back"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Roll Prev"
+                                backgroundColor: Theme.surfaceContainerHigh
+                                textColor: Theme.surfaceText
+                                onClicked: root.runQuickAction("roll_prev")
+                            }
+
+                            DankButton {
+                                width: bigAreaRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "open_in_full"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Promote"
+                                backgroundColor: Theme.primaryContainer
+                                textColor: Theme.primary
+                                onClicked: root.runQuickAction("promote")
+                            }
+
+                            DankButton {
+                                width: bigAreaRow.buttonWidth
+                                buttonHeight: Theme.buttonHeightS
+                                radius: Theme.cornerRadius
+                                iconName: "arrow_forward"
+                                iconSize: Theme.iconSizeSmall
+                                text: "Roll Next"
+                                backgroundColor: Theme.surfaceContainerHigh
+                                textColor: Theme.surfaceText
+                                onClicked: root.runQuickAction("roll_next")
+                            }
                         }
                     }
                 }

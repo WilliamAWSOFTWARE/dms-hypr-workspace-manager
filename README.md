@@ -3,7 +3,7 @@
 [![Hyprland](https://img.shields.io/badge/Hyprland-0.50%2B-blue?logo=wayland&logoColor=white)](https://hyprland.org)
 [![DankMaterialShell](https://img.shields.io/badge/DMS-Plugin-purple?logo=material-design&logoColor=white)](https://github.com/AvengeMedia/DankMaterialShell)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.2.1-green.svg)](plugin.json)
+[![Version](https://img.shields.io/badge/version-1.3.0-green.svg)](plugin.json)
 
 A visual layout switcher, cycle rotator, and window management plugin for **Hyprland** in **DankMaterialShell (DMS)**, bringing the versatile layout workflow of MangoWM into Hyprland with native Material Design aesthetics.
 
@@ -16,7 +16,14 @@ A visual layout switcher, cycle rotator, and window management plugin for **Hypr
 
 ## 🎯 Features
 
-- **Visual Layout Popout**: Interactive popout grid showing live wireframe schematics of 8 native Hyprland layout arrangements.
+- **Visual Layout Popout**: Interactive popout grid showing live wireframe schematics of **9 Hyprland layouts** (including built-in **`Scrolling`** / external **`Scroller`**).
+- **Per-Workspace or Global Scope**: Apply layouts independently to each workspace via `hl.workspace_rule` (automatically restored on `hyprctl reload`) or globally across all workspaces.
+- **Big-Area Window Rotation & Promotion (Opt-in, Hyprland Lua 0.57+)**:
+  - **Quick Action Controls**: **Roll Prev**, **Promote**, and **Roll Next** directly inside the popout for `master` and `dwindle` layouts.
+  - **3-Finger Sideways Swipe**: Optionally rotate windows through the big area every ~100 px of travel (left = next, right = previous).
+  - **Click-to-Promote**: Optionally promote a clicked small tiled window into the big area without hover ping-pong under `input:follow_mouse = 1` (skips bar/desktop clicks).
+  - **Alt+Tab Big-Area Rotation**: Optional keybind to roll windows through the main slot.
+  - Standalone Lua module available in [`assets/big_area.lua`](assets/big_area.lua) (also includes `focus_and_promote(dir)` for keyboard navigation).
 - **Smooth Popout Scrolling**: Integrated custom scrollbar and mouse-wheel support (`WheelHandler`) ensuring all cards and controls are accessible on any screen resolution.
 - **DankBar Status Pill**: Displays the active layout icon and mnemonic code (e.g., `DW`, `T`, `CT`, `M`, `RT`) directly in your bar.
 - **Effortless Mouse Controls**:
@@ -48,12 +55,13 @@ Displays interactive preview cards for each layout mode. The active layout is hi
 | **`VT`** | **Vertical Tile** | Global | Master window on top, secondary windows stacked horizontally below (master layout). |
 | **`CT`** | **Center Tile** | Global | Master window centered, flanked by left and right stack columns (master layout). |
 | **`VF`** | **Vertical Fair** | Global | Master window at the bottom, secondary windows stacked above (master layout). |
-| **`DW`** | **Dwindle** | Global | Classic Hyprland binary-tree spiral layout (dwindle layout). |
+| **`DW`** | **Dwindle** | Workspace / Global | Classic Hyprland binary-tree spiral layout (`dwindle`). |
+| **`S`** | **Scrolling** | Workspace / Global | Horizontal scrolling columns (auto-detects Hyprland built-in `scrolling` or external `scroller` plugin). |
 | **`M`** | **Monocle** | Focused Window | Fullscreen mode toggled on the active window. |
 | **`K`** | **Deck** | Focused Window | Tabbed window grouping (deck) toggled on the active window. |
 
 > [!NOTE]
-> **Scope & Reversibility**: All 8 native layouts are 100% reversible in runtime configuration and bar cycle rotation. Setting general layouts (`Tile`, `Right Tile`, `Vertical Tile`, `Center Tile`, `Vertical Fair`, `Dwindle`) changes Hyprland's runtime layout configuration. Setting `Monocle` or `Deck` toggles fullscreen or tabbed grouping on the currently focused window. External layouts like Scroller (`hyprscroller`) are recognized gracefully when configured in Hyprland.
+> **Scope & Reload Persistence**: Choose **Per workspace** (default) or **Global** in plugin settings. In Per-workspace mode, layouts apply via `hl.workspace_rule` (Lua) or `workspace = N,layout:...` (classic) and per-workspace master orientations via `layoutmsg orientation*`, and are automatically re-applied on `hyprctl reload`. `Scrolling` is included directly in the scroll-cycle list and can be toggled/reordered like any other layout.
 
 ---
 
@@ -79,12 +87,15 @@ Displays interactive preview cards for each layout mode. The active layout is hi
 
 Navigate to **DMS Settings (`SUPER + N`) → Plugins → Hyprland Layout Manager**:
 
-1. **Right-click toggle target**: Select which layout activates when right-clicking the bar pill (e.g., `Monocle`, `Dwindle`, `Center Tile`, or `None`).
-2. **Middle-click toggle target**: Select which layout activates when clicking the scroll wheel.
-3. **Scroll cycle list**:
-   - Click the **Eye icon** to show or hide individual layouts in the rotation list and popout.
-   - Use the **Drag handle** to change the order in which layouts cycle.
-4. **Scroll speed**: Minimum cooldown in milliseconds between scroll steps (prevents rapid over-scrolling on sensitive trackpads).
+1. **Layout scope**: Choose **Per workspace** (uses `workspace_rule` + restores on `hyprctl reload`) or **Global**.
+2. **Right-click / Middle-click toggle targets**: Select which layout activates when right-clicking or middle-clicking the bar pill.
+3. **Scroll cycle list**: Show/hide (including **Scrolling**) and reorder layouts in the rotation list and popout.
+4. **Scroll speed**: Minimum cooldown in milliseconds between scroll steps.
+5. **Big-Area Automation (Hyprland Lua 0.57+, Opt-in)**:
+   - **3-finger swipe rotates big window** + configurable travel step (`40–250 px`, default `100 px`).
+   - **Click small window to promote to big area** (non-consuming `mouse:272`, 1 ms timer, safe with `follow_mouse = 1`).
+   - **Alt+Tab rotates big window** in `master` / `dwindle`.
+   - For keyboard focus promotion (e.g. `Super+arrows`), you can also load `assets/big_area.lua` directly in `~/.config/hypr/hyprland.lua` and call `big_area.focus_and_promote("l"|"r"|"u"|"d")`.
 
 ---
 

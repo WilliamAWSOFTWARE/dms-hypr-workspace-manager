@@ -2,14 +2,14 @@
 	"id": "hyprWorkspaceManager",
 	"name": "Hyprland Layout Manager",
 	"description": "Visual layout switcher (per-workspace or global), Scrolling support, monocle toggle, and big-area window rotation/promotion for Hyprland with Lua and classic config support",
-	"version": "1.3.0",
+	"version": "1.3.1",
 	"author": "WilliamAWSOFTWARE",
 	"type": "widget",
 	"capabilities": ["dankbar-widget", "window-management", "hyprland", "layouts"],
 	"component": "./HyprWorkspaceWidget.qml",
 	"settings": "./HyprWorkspaceSettings.qml",
 	"icon": "view_quilt",
-	"requires_dms": ">=1.2.0",
+	"requires_dms": ">=2.0.0",
 	"requires": ["hyprctl", "python3"],
 	"permissions": ["process", "settings_read", "settings_write"]
 }

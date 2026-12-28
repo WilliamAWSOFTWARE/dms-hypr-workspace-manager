@@ -3,7 +3,7 @@
 [![Hyprland](https://img.shields.io/badge/Hyprland-0.50%2B-blue?logo=wayland&logoColor=white)](https://hyprland.org)
 [![DankMaterialShell](https://img.shields.io/badge/DMS-Plugin-purple?logo=material-design&logoColor=white)](https://github.com/AvengeMedia/DankMaterialShell)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.3.0-green.svg)](plugin.json)
+[![Version](https://img.shields.io/badge/version-1.3.1-green.svg)](plugin.json)
 
 A visual layout switcher, cycle rotator, and window management plugin for **Hyprland** in **DankMaterialShell (DMS)**, bringing the versatile layout workflow of MangoWM into Hyprland with native Material Design aesthetics.
 
@@ -102,7 +102,7 @@ Navigate to **DMS Settings (`SUPER + N`) → Plugins → Hyprland Layout Manager
 ## 🔧 Requirements
 
 - **Hyprland** (tested on 0.50.x through 0.57.0+; fully supports both modern Lua configurations `hyprland.lua` and classic `hyprland.conf` syntax).
-- **DankMaterialShell (DMS)** v1.2.0 or higher.
+- **DankMaterialShell (DMS)** v2.0.0 or higher.
 - **Python 3** (used by the lightweight layout helper script `hypr_layout.py`).
 
 ---

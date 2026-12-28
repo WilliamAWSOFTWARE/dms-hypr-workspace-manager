@@ -2,6 +2,7 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 import qs.Modules.Plugins
+import qs.DCommon.Widgets
 import "LayoutPreviewData.js" as LayoutPreviewData
 
 PluginSettings {
@@ -123,7 +124,7 @@ PluginSettings {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.spacingS
 
-                    DankIcon {
+                    DIcon {
                         name: row.modelData.enabled ? "visibility" : "visibility_off"
                         size: Theme.iconSize - 6
                         color: row.modelData.enabled ? Theme.primary : Theme.outline
@@ -155,7 +156,7 @@ PluginSettings {
 
                     readonly property real slotHeight: row.height + Theme.spacingS
 
-                    DankIcon {
+                    DIcon {
                         name: "drag_indicator"
                         size: Theme.iconSize - 4
                         color: dragArea.pressed ? Theme.primary : Theme.outline
